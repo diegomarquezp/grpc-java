@@ -404,7 +404,12 @@ public final class NettyChannelBuilder extends ForwardingChannelBuilder2<NettyCh
       return this;
     }
     try {
-      SslContext nettySslContext = GrpcSslContexts.configure(SslContextBuilder.forClient(), provider).build();
+      SslContextBuilder sslContextBuilder = SslContextBuilder.forClient();
+      GrpcSslContexts.configure(sslContextBuilder, provider);
+      if (io.grpc.internal.ConscryptLoader.isConscrypt(provider)) {
+        sslContextBuilder.protocols("TLSv1.3", "TLSv1.2");
+      }
+      SslContext nettySslContext = sslContextBuilder.build();
       return sslContext(nettySslContext);
     } catch (SSLException e) {
       throw new RuntimeException("Failed to configure Netty SslContext with provider", e);
